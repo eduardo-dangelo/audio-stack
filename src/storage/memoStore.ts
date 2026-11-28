@@ -1593,10 +1593,8 @@ export async function exportMemoToFile(
   }
 
   writeAudioBufferToWavFile(rendered, wavTemp.uri);
-  const m4aQuality =
-    getEffectiveTierSync() === 'lite' ? 'low' : 'high';
   try {
-    await encodeWavToM4a(wavTemp.uri, output.uri, m4aQuality);
+    await encodeWavToM4a(wavTemp.uri, output.uri, 'high');
   } finally {
     if (wavTemp.exists) {
       wavTemp.delete();

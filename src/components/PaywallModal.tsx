@@ -90,15 +90,15 @@ const FEATURES: FeatureRow[] = [
   {
     label: 'M4A export',
     symbol: 'square.and.arrow.up',
-    lite: 'Low',
-    plus: 'High',
-    pro: 'High',
+    lite: true,
+    plus: true,
+    pro: true,
     highlightReasons: ['export'],
   },
   {
     label: 'WAV export',
     symbol: 'waveform',
-    lite: false,
+    lite: true,
     plus: true,
     pro: true,
     highlightReasons: ['exportFormat'],
@@ -130,8 +130,8 @@ const FEATURES: FeatureRow[] = [
   {
     label: 'Project (.aud)',
     symbol: 'doc',
-    lite: false,
-    plus: false,
+    lite: true,
+    plus: true,
     pro: true,
     highlightReasons: ['exportFormat'],
   },
@@ -250,7 +250,6 @@ export function PaywallScreen({ reason = null, onClose }: PaywallScreenProps) {
       recommended:
         effectiveTier === 'lite' &&
         (reason == null ||
-          reason === 'exportFormat' ||
           (reason !== 'themes' &&
             reason !== 'pitch' &&
             reason !== 'duplicate' &&
@@ -261,7 +260,6 @@ export function PaywallScreen({ reason = null, onClose }: PaywallScreenProps) {
       price: proPriceLabel,
       symbol: 'star.fill',
       recommended:
-        (reason === 'exportFormat' && effectiveTier === 'plus') ||
         reason === 'themes' ||
         reason === 'pitch' ||
         reason === 'duplicate' ||

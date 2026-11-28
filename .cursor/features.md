@@ -13,12 +13,12 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 - Invariants: `enableMinifyInReleaseBuilds` + `enableShrinkResourcesInReleaseBuilds` on; keep rules limited to reanimated/worklets/turbomodule (no broad `com.facebook.react.**` / `expo.modules.**` keeps); requires EAS/native rebuild.
 - Updated: 2026-11-27
 
-### Disabled export format options
+### All-tier export formats
 - Status: evolving
-- What: Unavailable export formats look disabled but stay tappable and open the paywall on press (iOS + Android).
-- Paths: `src/actions/shareMemo.ts`, `src/utils/showActionSheet.ts`, `src/components/AndroidActionSheetHost.tsx`, `src/components/IconActionSheet.tsx`
-- Invariants: Gated rows use muted styling not OS-disabled; press still `requestUpgrade('exportFormat')`; custom list sheet used when any format is gated (ActionSheetIOS cannot tap-disabled); track format picker m4a/wav only.
-- Updated: 2026-11-26
+- What: Lite, Plus, and Pro can export M4A, WAV, and project (.aud) at high M4A quality; paywall shows export on every plan.
+- Paths: `src/billing/capabilities.ts`, `src/storage/memoStore.ts`, `src/components/PaywallModal.tsx`, `src/billing/welcomeUnlocks.ts`, `src/actions/shareMemo.ts`
+- Invariants: Every tier `exportFormats: ['m4a','wav','aud']`; M4A encode always `'high'`; paywall M4A/WAV/Project rows checkmarked for Lite+Plus+Pro; welcome unlocks omit export; share sheets no longer gate formats by tier.
+- Updated: 2026-11-28
 
 ### Deferred Custom FX paywall
 - Status: evolving
@@ -99,10 +99,10 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 
 ### Cumulative export + Android M4A
 - Status: evolving
-- What: Lite exports low-quality M4A; Plus adds high M4A + WAV; Pro adds project (.aud); Android encodes M4A via MediaCodec.
+- What: All tiers export high M4A, WAV, and project (.aud); Android encodes M4A via MediaCodec.
 - Paths: `modules/audio-encode/`, `src/storage/memoStore.ts`, `src/actions/shareMemo.ts`, `src/billing/capabilities.ts`, `src/components/PaywallModal.tsx`
-- Invariants: Lite `exportFormats: ['m4a']` at low quality; Plus `m4a`+`wav` (high M4A); Pro adds `aud`; share sheet lists m4a+wav(+aud) on both platforms; Android encoder URL-decodes `file://` paths, snaps AAC sample rates, and requires native rebuild after module changes.
-- Updated: 2026-11-19
+- Invariants: Every tier `exportFormats: ['m4a','wav','aud']` at high M4A; share sheet lists m4a+wav(+aud) on both platforms; Android encoder URL-decodes `file://` paths, snaps AAC sample rates, and requires native rebuild after module changes.
+- Updated: 2026-11-28
 
 ### Android Plus / Pro billing
 - Status: evolving

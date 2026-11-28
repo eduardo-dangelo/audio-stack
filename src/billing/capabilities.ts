@@ -19,8 +19,7 @@ const LITE_CAPABILITIES: TierCapabilities = {
   duplicate: false,
   themes: false,
   pitch: false,
-  /** Low-quality M4A only; WAV / .aud remain paid. */
-  exportFormats: ['m4a'],
+  exportFormats: ['m4a', 'wav', 'aud'],
 };
 
 const PLUS_CAPABILITIES: TierCapabilities = {
@@ -34,7 +33,7 @@ const PLUS_CAPABILITIES: TierCapabilities = {
   duplicate: false,
   themes: false,
   pitch: false,
-  exportFormats: ['m4a', 'wav'],
+  exportFormats: ['m4a', 'wav', 'aud'],
 };
 
 const PRO_CAPABILITIES: TierCapabilities = {
@@ -158,9 +157,9 @@ export function paywallSubtitle(reason: UpgradeReason): string {
     case 'import':
       return 'Importing audio and projects is included on every plan.';
     case 'export':
-      return 'Lite includes low-quality M4A. WAV needs Plus; project (.aud) needs Pro.';
+      return 'M4A, WAV, and project (.aud) export are included on every plan.';
     case 'exportFormat':
-      return 'WAV export is included with Plus. Project (.aud) export needs Pro.';
+      return 'M4A, WAV, and project (.aud) export are included on every plan.';
     case 'folders':
       return 'Folders are included with Plus and Pro.';
     case 'merge':
