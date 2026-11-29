@@ -6,6 +6,13 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 
 <!-- Entries below -->
 
+### Paywall feature row order
+- Status: evolving
+- What: Paywall feature matrix lists Lite-included rows first, then Plus unlocks, then Pro-only.
+- Paths: `src/components/PaywallModal.tsx`
+- Invariants: Order is Recordings → Layers → Import → M4A → WAV → Project → Custom FX → Folders → Merge → Duplicate → Loop → Themes → Pitch; row values/highlight reasons unchanged.
+- Updated: 2026-11-29
+
 ### Android R8 minify
 - Status: evolving
 - What: Release AABs enable R8 minify + resource shrink via expo-build-properties for Play DEX obfuscation.
