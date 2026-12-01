@@ -38,6 +38,8 @@ const SF_TO_ANDROID: Record<string, AndroidSymbol> = {
   'ellipsis.circle': 'more_horiz',
   gearshape: 'settings',
   'gearshape.fill': 'settings',
+  'hand.tap': 'touch_app',
+  'questionmark.circle': 'help',
   'folder.badge.plus': 'create_new_folder',
   'chevron.left': 'arrow_back',
   'chevron.right': 'chevron_right',

@@ -11,6 +11,7 @@ import {
   hasActiveReverb,
 } from '@/src/audio/layerEffects';
 import { AppSymbol } from '@/src/components/AppSymbol';
+import { TourTarget } from '@/src/tour';
 import { useVoiceMemosColors } from '@/src/theme/useVoiceMemosColors';
 
 import { EDITOR_STRIP_HEIGHT, EDITOR_TOOLS, type EditorTool } from './types';
@@ -53,7 +54,7 @@ export function EditorToolStrip({ activeTool, availableTools, effects, onToolCha
     : EDITOR_TOOLS;
 
   return (
-    <View style={styles.container}>
+    <TourTarget id="editor-tool-strip" style={styles.container}>
       <ScrollView
         horizontal
         contentContainerStyle={styles.row}
@@ -86,7 +87,7 @@ export function EditorToolStrip({ activeTool, availableTools, effects, onToolCha
           );
         })}
       </ScrollView>
-    </View>
+    </TourTarget>
   );
 }
 

@@ -6,6 +6,13 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 
 <!-- Entries below -->
 
+### Product tour
+- Status: evolving
+- What: First-run Welcome modal and replayable spotlight tour (cutout + tooltip) over FAB then a temporary demo memo editor; editor playback tip covers the full controls row.
+- Paths: `src/tour/`, `app/_layout.tsx`, `app/index.tsx`, `src/settings/appSettings.ts`, `src/components/RecordFabCluster.tsx`, `src/components/MemoEditor.tsx`
+- Invariants: FAB steps use RN Modal (no-op onRequestClose); tour overlay full-screen Pressable blocks underlying UI (hole not tappable); Android modal holes add `insets.top` (edge-to-edge measureInWindow); metronome-settings and editor-longpress embed TourSheetTip in their sheet Modal (spotlight suppressed) with accent highlight ring; editor-memo-options opens anchored menu with AppSymbol icons (iOS ThemedMenuView for normal taps; Android/iOS tour use anchored panel + tip); editor-loop seeds an enabled demo A–B region (cleared on leave); endTour navigates away then deletes demo after unmount wait (no clearDemoLoop on end); editor absolute overlay subtracts its window origin from target measures; loop TourTarget height matches LOOP_ROW_HEIGHT (padY scales down for thin holes); precount Off icon uses muted/gray tint; demo memo deleted on end/skip.
+- Updated: 2026-12-01
+
 ### Paywall feature row order
 - Status: evolving
 - What: Paywall feature matrix lists Lite-included rows first, then Plus unlocks, then Pro-only.

@@ -47,6 +47,8 @@ export type AppSettings = {
   recordingDefaults: RecordingDefaults;
   hideMergeLayersPerformanceTip: boolean;
   hideCollapseTracksPerformanceTip: boolean;
+  /** First-run Welcome / tour prompt has been dismissed or started. */
+  hasSeenWelcomeTour: boolean;
   /** Only applied in `__DEV__` builds. */
   devTierOverride: DevTierOverride;
 };
@@ -88,6 +90,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   recordingDefaults: DEFAULT_RECORDING_DEFAULTS,
   hideMergeLayersPerformanceTip: false,
   hideCollapseTracksPerformanceTip: false,
+  hasSeenWelcomeTour: false,
   devTierOverride: null,
 };
 
@@ -148,6 +151,10 @@ function readSettings(): AppSettings {
         typeof parsed.hideCollapseTracksPerformanceTip === 'boolean'
           ? parsed.hideCollapseTracksPerformanceTip
           : DEFAULT_SETTINGS.hideCollapseTracksPerformanceTip,
+      hasSeenWelcomeTour:
+        typeof parsed.hasSeenWelcomeTour === 'boolean'
+          ? parsed.hasSeenWelcomeTour
+          : DEFAULT_SETTINGS.hasSeenWelcomeTour,
       devTierOverride: isDevTierOverride(parsed.devTierOverride)
         ? parsed.devTierOverride
         : null,
@@ -220,6 +227,16 @@ export async function setHideCollapseTracksPerformanceTip(
   hide: boolean
 ): Promise<AppSettings> {
   const next = { ...readSettings(), hideCollapseTracksPerformanceTip: hide };
+  writeSettings(next);
+  return next;
+}
+
+export function getHasSeenWelcomeTourSync(): boolean {
+  return readSettings().hasSeenWelcomeTour;
+}
+
+export async function setHasSeenWelcomeTour(seen: boolean): Promise<AppSettings> {
+  const next = { ...readSettings(), hasSeenWelcomeTour: seen };
   writeSettings(next);
   return next;
 }

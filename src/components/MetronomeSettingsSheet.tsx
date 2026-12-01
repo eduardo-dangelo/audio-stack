@@ -1,6 +1,14 @@
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { useAudioEngine, useAudioEngineSelector } from '@/src/audio/AudioEngineContext';
@@ -27,6 +35,8 @@ type Props = {
   processing?: boolean;
   onChange: (partial: Partial<MetronomeSettings>) => void;
   onClose: () => void;
+  /** Optional tip rendered under the settings card (e.g. product tour). */
+  tourTip?: ReactNode;
 };
 
 const TIME_SIGNATURE_OPTIONS: { id: TimeSignaturePreset; label: string }[] = [
@@ -76,9 +86,11 @@ export function MetronomeSettingsSheet({
   processing = false,
   onChange,
   onClose,
+  tourTip,
 }: Props) {
   const colors = useVoiceMemosColors();
   const colorScheme = useColorScheme();
+  const insets = useSafeAreaInsets();
   const styles = useStyles(colors, colorScheme);
   const engine = useAudioEngine();
   const isRecording = useAudioEngineSelector((state) => state.isRecording);
@@ -324,6 +336,27 @@ export function MetronomeSettingsSheet({
     </>
   );
 
+  const card = (
+    <Pressable style={styles.cardPressable} onPress={() => {}}>
+      {useGlass ? (
+        <GlassView
+          colorScheme={colorScheme === 'dark' ? 'dark' : 'light'}
+          glassEffectStyle="regular"
+          isInteractive
+          style={styles.cardGlass}>
+          {body}
+        </GlassView>
+      ) : (
+        <View style={styles.cardFallback}>{body}</View>
+      )}
+      {showSpinner ? (
+        <View pointerEvents="auto" style={styles.processingOverlay}>
+          <ActivityIndicator color={colors.accent} size="large" />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+
   return (
     <Modal
       animationType={useGlass ? 'none' : 'fade'}
@@ -333,24 +366,22 @@ export function MetronomeSettingsSheet({
       <Pressable
         style={[styles.backdrop, useGlass && styles.backdropGlass]}
         onPress={onClose}>
-        <Pressable style={styles.cardPressable} onPress={() => {}}>
-          {useGlass ? (
-            <GlassView
-              colorScheme={colorScheme === 'dark' ? 'dark' : 'light'}
-              glassEffectStyle="regular"
-              isInteractive
-              style={styles.cardGlass}>
-              {body}
-            </GlassView>
-          ) : (
-            <View style={styles.cardFallback}>{body}</View>
-          )}
-          {showSpinner ? (
-            <View pointerEvents="auto" style={styles.processingOverlay}>
-              <ActivityIndicator color={colors.accent} size="large" />
-            </View>
-          ) : null}
-        </Pressable>
+        {tourTip ? (
+          <View
+            pointerEvents="box-none"
+            style={[styles.tourHighlight, { borderColor: colors.accent }]}>
+            {card}
+          </View>
+        ) : (
+          card
+        )}
+        {tourTip ? (
+          <View
+            pointerEvents="box-none"
+            style={[styles.tourTipAbsolute, { bottom: Math.max(insets.bottom, 16) + 8 }]}>
+            {tourTip}
+          </View>
+        ) : null}
       </Pressable>
     </Modal>
   );
@@ -380,6 +411,21 @@ function useStyles(
         cardPressable: {
           width: '100%',
           maxWidth: 340,
+        },
+        tourHighlight: {
+          width: '100%',
+          maxWidth: 356,
+          borderRadius: 28,
+          borderWidth: 2,
+          padding: 8,
+        },
+        tourTipAbsolute: {
+          position: 'absolute',
+          left: 24,
+          right: 24,
+          maxWidth: 340,
+          alignSelf: 'center',
+          width: '100%',
         },
         processingOverlay: {
           position: 'absolute',

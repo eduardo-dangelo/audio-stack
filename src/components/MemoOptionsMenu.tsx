@@ -1,14 +1,21 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, type StyleProp, ViewStyle } from 'react-native';
-
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  IconActionSheet,
-  type IconActionSheetItem,
-} from '@/src/components/IconActionSheet';
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  ViewStyle,
+} from 'react-native';
+
+import { AppSymbol } from '@/src/components/AppSymbol';
 import {
   ThemedMenuView,
   type MenuAction,
 } from '@/src/components/ThemedMenuView';
+import { useVoiceMemosColors } from '@/src/theme/useVoiceMemosColors';
 
 export type MemoOptionsMenuHandlers = {
   onShare: () => void;
@@ -61,9 +68,16 @@ export type MemoOptionsMenuProps = MemoOptionsMenuHandlers &
   MemoOptionActionFlags & {
     children: ReactNode;
     style?: StyleProp<ViewStyle>;
+    /**
+     * Product tour: open the anchored menu.
+     * Absolute spotlight tip is used on Android; iOS embeds `tourTip` in the panel Modal.
+     */
+    tourMenuOpen?: boolean;
+    tourTip?: ReactNode;
+    onTourMenuDismiss?: () => void;
   };
 
-/** Shared action list for native Menu and IconActionSheet call sites. */
+/** Shared action list for native Menu call sites. */
 export function buildMemoOptionActions({
   includeRecover = false,
   deleteTitle = 'Delete',
@@ -233,6 +247,115 @@ function toMenuActions(items: MemoOptionAction[]): MenuAction[] {
   });
 }
 
+type AnchorRect = { x: number; y: number; width: number; height: number };
+
+const PANEL_WIDTH = 260;
+const PANEL_GAP = 6;
+const TIP_GAP = 12;
+
+function panelPosition(anchor: AnchorRect): { left: number; top: number } {
+  const top = anchor.y + anchor.height + PANEL_GAP;
+  let left = Math.min(
+    anchor.x,
+    Math.max(12, anchor.x + anchor.width - PANEL_WIDTH)
+  );
+  if (left < 12) {
+    left = 12;
+  }
+  return { left, top };
+}
+
+type AnchoredPanelProps = {
+  items: MemoOptionAction[];
+  anchor: AnchorRect;
+  highlight: boolean;
+  tip?: ReactNode;
+  onSelect: (id: string) => void;
+  onDismiss: () => void;
+};
+
+function AnchoredOptionsPanel({
+  items,
+  anchor,
+  highlight,
+  tip,
+  onSelect,
+  onDismiss,
+}: AnchoredPanelProps) {
+  const colors = useVoiceMemosColors();
+  const [panelHeight, setPanelHeight] = useState(0);
+  const { left, top } = panelPosition(anchor);
+
+  return (
+    <Modal
+      animationType="none"
+      transparent
+      visible
+      statusBarTranslucent
+      onRequestClose={onDismiss}>
+      <View pointerEvents="box-none" style={styles.panelRoot}>
+        <Pressable
+          accessibilityRole="button"
+          style={StyleSheet.absoluteFill}
+          onPress={onDismiss}
+        />
+        <View
+          pointerEvents="box-none"
+          style={[
+            highlight ? styles.panelHighlight : styles.panelWrap,
+            {
+              top: highlight ? top - 8 : top,
+              left: highlight ? left - 8 : left,
+              ...(highlight ? { borderColor: colors.accent } : null),
+            },
+          ]}
+          onLayout={(event) => {
+            setPanelHeight(event.nativeEvent.layout.height);
+          }}>
+          <View
+            style={[
+              styles.panel,
+              {
+                backgroundColor: colors.sheetBackground,
+                width: PANEL_WIDTH,
+              },
+            ]}>
+            {items.map((item) => {
+              const tint = item.destructive ? colors.recordRed : colors.text;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  style={styles.row}
+                  onPress={() => onSelect(item.id)}>
+                  <AppSymbol
+                    name={item.systemImage as never}
+                    size={18}
+                    tintColor={tint}
+                  />
+                  <Text style={[styles.rowLabel, { color: tint }]}>{item.title}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {tip && panelHeight > 0 ? (
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.tip,
+              {
+                top: (highlight ? top - 8 : top) + panelHeight + TIP_GAP,
+              },
+            ]}>
+            {tip}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
 export function MemoOptionsMenu({
   children,
   includeRecover = false,
@@ -269,8 +392,13 @@ export function MemoOptionsMenu({
   onRecover,
   onDelete,
   style,
+  tourMenuOpen = false,
+  tourTip,
+  onTourMenuDismiss,
 }: MemoOptionsMenuProps) {
-  const [sheetVisible, setSheetVisible] = useState(false);
+  const triggerRef = useRef<View>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
 
   const optionFlags = useMemo(
     (): MemoOptionActionFlags => ({
@@ -352,39 +480,62 @@ export function MemoOptionsMenu({
     ]
   );
 
-  const sheetActions = useMemo((): IconActionSheetItem[] => {
-    return buildMemoOptionActions(optionFlags).map((item) => ({
-      id: item.id,
-      title: item.title,
-      systemImage: item.systemImage,
-      destructive: item.destructive,
-    }));
-  }, [optionFlags]);
-
-  const menuActions = useMemo(
-    (): MenuAction[] => toMenuActions(buildMemoOptionActions(optionFlags)),
+  const optionItems = useMemo(
+    () => buildMemoOptionActions(optionFlags),
     [optionFlags]
   );
+  const menuActions = useMemo(() => toMenuActions(optionItems), [optionItems]);
+
+  const panelOpen =
+    Platform.OS === 'android' ? menuOpen || tourMenuOpen : tourMenuOpen;
+
+  useEffect(() => {
+    if (!panelOpen) {
+      setAnchor(null);
+      return;
+    }
+    triggerRef.current?.measureInWindow((x, y, width, height) => {
+      if (width > 0 && height > 0) {
+        setAnchor({ x, y, width, height });
+      }
+    });
+  }, [panelOpen]);
+
+  const dismissPanel = () => {
+    setMenuOpen(false);
+    setAnchor(null);
+    if (tourMenuOpen) {
+      onTourMenuDismiss?.();
+    }
+  };
+
+  const handleSelect = (id: string) => {
+    dismissPanel();
+    dispatchMemoOptionAction(id, handlers);
+  };
+
+  const showAnchoredPanel = panelOpen && anchor != null;
 
   if (Platform.OS === 'android') {
     return (
       <>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={4}
-          style={[androidStyles.trigger, style]}
-          onPress={() => setSheetVisible(true)}>
-          {children}
-        </Pressable>
-        {sheetVisible ? (
-          <IconActionSheet
-            visible
-            actions={sheetActions}
-            onSelect={(actionId) => {
-              setSheetVisible(false);
-              dispatchMemoOptionAction(actionId, handlers);
-            }}
-            onDismiss={() => setSheetVisible(false)}
+        <View ref={triggerRef} collapsable={false} style={style}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={4}
+            style={styles.androidTrigger}
+            onPress={() => setMenuOpen(true)}>
+            {children}
+          </Pressable>
+        </View>
+        {showAnchoredPanel ? (
+          <AnchoredOptionsPanel
+            items={optionItems}
+            anchor={anchor}
+            highlight={tourMenuOpen}
+            tip={tourMenuOpen ? tourTip : null}
+            onSelect={handleSelect}
+            onDismiss={dismissPanel}
           />
         ) : null}
       </>
@@ -392,22 +543,66 @@ export function MemoOptionsMenu({
   }
 
   return (
-    <ThemedMenuView
-      actions={menuActions}
-      style={style}
-      onPressAction={({ nativeEvent }) => {
-        dispatchMemoOptionAction(nativeEvent.event, handlers);
-      }}>
-      {children}
-    </ThemedMenuView>
+    <>
+      <View ref={triggerRef} collapsable={false} style={style}>
+        <ThemedMenuView
+          actions={menuActions}
+          onPressAction={({ nativeEvent }) => {
+            dispatchMemoOptionAction(nativeEvent.event, handlers);
+          }}>
+          {children}
+        </ThemedMenuView>
+      </View>
+      {showAnchoredPanel ? (
+        <AnchoredOptionsPanel
+          items={optionItems}
+          anchor={anchor}
+          highlight
+          tip={tourTip}
+          onSelect={handleSelect}
+          onDismiss={dismissPanel}
+        />
+      ) : null}
+    </>
   );
 }
 
-const androidStyles = StyleSheet.create({
-  trigger: {
+const styles = StyleSheet.create({
+  androidTrigger: {
     minWidth: 48,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  panelRoot: {
+    flex: 1,
+  },
+  panelWrap: {
+    position: 'absolute',
+  },
+  panelHighlight: {
+    position: 'absolute',
+    borderRadius: 16,
+    borderWidth: 2,
+    padding: 8,
+  },
+  panel: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  row: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  rowLabel: {
+    fontSize: 16,
+  },
+  tip: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
   },
 });

@@ -129,6 +129,13 @@ import { MetronomeButton } from '@/src/components/MetronomeButton';
 import { MetronomeSettingsSheet } from '@/src/components/MetronomeSettingsSheet';
 import { NamePromptDialog } from '@/src/components/NamePromptDialog';
 import { PlaybackControls } from '@/src/components/PlaybackControls';
+import {
+  TOUR_STEPS,
+  TourSheetTip,
+  TourSpotlightHost,
+  TourTarget,
+  useTourOptional,
+} from '@/src/tour';
 import { PrecountButton } from '@/src/components/PrecountButton';
 import { PrecountOverlay } from '@/src/components/PrecountOverlay';
 import {
@@ -886,6 +893,8 @@ function MemoEditorInner({
   const [recordingRenameVisible, setRecordingRenameVisible] = useState(false);
   const [timeSeekVisible, setTimeSeekVisible] = useState(false);
   const [timeSeekInitial, setTimeSeekInitial] = useState('00:00.00');
+  const [memoOptionsTourOpen, setMemoOptionsTourOpen] = useState(false);
+  const tour = useTourOptional();
   const [metronomeSettingsVisible, setMetronomeSettingsVisible] = useState(false);
   const [metronomeGridProcessing, setMetronomeGridProcessing] = useState(false);
   // null until first headphone probe — avoid demoting clicks while status is unknown.
@@ -4781,86 +4790,113 @@ function MemoEditorInner({
 
   const renderHeaderBar = useCallback(
     () => {
-      const optionsMenu = (
-        <MemoOptionsMenu
-          includeEditRecording={false}
-          includeMergeLayers={
-            memo
-              ? getPlayableLayersInTimelineOrder(memo.layers).filter(
-                  (layer) => !isLayerLocked(getLayerEffects(layer))
-                ).length > 1
-              : false
-          }
-          includeMuteTracks={
-            memo
-              ? getPlayableLayers(memo).some((layer) => !getLayerEffects(layer).muted)
-              : false
-          }
-          includeUnmuteTracks={
-            memo
-              ? getPlayableLayers(memo).some((layer) => getLayerEffects(layer).muted)
-              : false
-          }
-          includeSoloTracks={
-            memo
-              ? getPlayableLayers(memo).some((layer) => !getLayerEffects(layer).solo)
-              : false
-          }
-          includeUnsoloTracks={
-            memo
-              ? getPlayableLayers(memo).some((layer) => getLayerEffects(layer).solo)
-              : false
-          }
-          includeLockTracks={
-            memo
-              ? getPlayableLayers(memo).some(
-                  (layer) => !isLayerLocked(getLayerEffects(layer))
-                )
-              : false
-          }
-          includeUnlockTracks={
-            memo
-              ? getPlayableLayers(memo).some((layer) =>
-                  isLayerLocked(getLayerEffects(layer))
-                )
-              : false
-          }
-          includeShare={memo ? hasRecording(memo) : false}
-          includeImportTrack={
-            !engineState.isRecording &&
-            !recordingArmed &&
-            !stackMode &&
-            !replaceMode &&
-            !isPersistingTake &&
-            !isExporting
-          }
-          includeTrackAccordion={
-            memo
-              ? hasRecording(memo) && getPlayableLayers(memo).length > 1
-              : false
-          }
-          trackAccordionEnabled={trackAccordionEnabled}
-          includeRefresh
-          onShare={handleShare}
-          onImportTrack={handleImportTrack}
-          onRename={handleRename}
-          onMergeLayers={handleMergeAllLayers}
-          onMuteTracks={handleMuteTracksMenu}
-          onUnmuteTracks={handleUnmuteTracksMenu}
-          onSoloTracks={handleSoloTracksMenu}
-          onUnsoloTracks={handleUnsoloTracksMenu}
-          onLockTracks={handleLockTracksMenu}
-          onUnlockTracks={handleUnlockTracksMenu}
-          onToggleTrackAccordion={handleToggleTrackAccordion}
-          onDuplicate={() => void handleDuplicate()}
-          onRefresh={handleRefresh}
-          onDelete={confirmDelete}>
-          <FloatingHeaderIconFace
-            accessibilityLabel="More options"
-            icon="ellipsis"
-            size={Platform.OS === 'android' ? 'regular' : 'small'}
+      const memoOptionsTourTip = (() => {
+        if (!tour?.active || tour.stepId !== 'editor-memo-options') {
+          return null;
+        }
+        const stepIndex = TOUR_STEPS.findIndex(
+          (entry) => entry.id === 'editor-memo-options'
+        );
+        const step = TOUR_STEPS[stepIndex];
+        if (!step) {
+          return null;
+        }
+        return (
+          <TourSheetTip
+            stepLabel={`${stepIndex + 1} of ${TOUR_STEPS.length}`}
+            title={step.title}
+            body={step.body}
+            onNext={tour.nextStep}
+            onSkip={tour.skipTour}
           />
-        </MemoOptionsMenu>
+        );
+      })();
+
+      const optionsMenu = (
+        <TourTarget id="editor-memo-options">
+          <MemoOptionsMenu
+            tourMenuOpen={memoOptionsTourOpen}
+            tourTip={memoOptionsTourTip}
+            includeEditRecording={false}
+            includeMergeLayers={
+              memo
+                ? getPlayableLayersInTimelineOrder(memo.layers).filter(
+                    (layer) => !isLayerLocked(getLayerEffects(layer))
+                  ).length > 1
+                : false
+            }
+            includeMuteTracks={
+              memo
+                ? getPlayableLayers(memo).some((layer) => !getLayerEffects(layer).muted)
+                : false
+            }
+            includeUnmuteTracks={
+              memo
+                ? getPlayableLayers(memo).some((layer) => getLayerEffects(layer).muted)
+                : false
+            }
+            includeSoloTracks={
+              memo
+                ? getPlayableLayers(memo).some((layer) => !getLayerEffects(layer).solo)
+                : false
+            }
+            includeUnsoloTracks={
+              memo
+                ? getPlayableLayers(memo).some((layer) => getLayerEffects(layer).solo)
+                : false
+            }
+            includeLockTracks={
+              memo
+                ? getPlayableLayers(memo).some(
+                    (layer) => !isLayerLocked(getLayerEffects(layer))
+                  )
+                : false
+            }
+            includeUnlockTracks={
+              memo
+                ? getPlayableLayers(memo).some((layer) =>
+                    isLayerLocked(getLayerEffects(layer))
+                  )
+                : false
+            }
+            includeShare={memo ? hasRecording(memo) : false}
+            includeImportTrack={
+              !engineState.isRecording &&
+              !recordingArmed &&
+              !stackMode &&
+              !replaceMode &&
+              !isPersistingTake &&
+              !isExporting
+            }
+            includeTrackAccordion={
+              memo
+                ? hasRecording(memo) && getPlayableLayers(memo).length > 1
+                : false
+            }
+            trackAccordionEnabled={trackAccordionEnabled}
+            includeRefresh
+            onTourMenuDismiss={() => setMemoOptionsTourOpen(false)}
+            onShare={handleShare}
+            onImportTrack={handleImportTrack}
+            onRename={handleRename}
+            onMergeLayers={handleMergeAllLayers}
+            onMuteTracks={handleMuteTracksMenu}
+            onUnmuteTracks={handleUnmuteTracksMenu}
+            onSoloTracks={handleSoloTracksMenu}
+            onUnsoloTracks={handleUnsoloTracksMenu}
+            onLockTracks={handleLockTracksMenu}
+            onUnlockTracks={handleUnlockTracksMenu}
+            onToggleTrackAccordion={handleToggleTrackAccordion}
+            onDuplicate={() => void handleDuplicate()}
+            onRefresh={handleRefresh}
+            onDelete={confirmDelete}>
+            <FloatingHeaderIconFace
+              accessibilityLabel="More options"
+              icon="ellipsis"
+              size={Platform.OS === 'android' ? 'regular' : 'small'}
+            />
+          </MemoOptionsMenu>
+        </TourTarget>
       );
 
       return (
@@ -4919,6 +4955,7 @@ function MemoEditorInner({
       isExporting,
       isPane,
       isPersistingTake,
+      memoOptionsTourOpen,
       recordingStartError,
       savePhase,
       memo,
@@ -4935,6 +4972,7 @@ function MemoEditorInner({
       styles.headerTitleText,
       styles.headerZoomCaption,
       styles.headerRecordingStartError,
+      tour,
       zoomControls.visible,
       zoomControls.x,
       zoomControls.y,
@@ -5823,6 +5861,74 @@ function MemoEditorInner({
         )
     );
 
+  useEffect(() => {
+    if (!tour) {
+      return;
+    }
+    const findDemoLayer = () => {
+      const current = memoRef.current;
+      if (!current) {
+        return null;
+      }
+      const anySoloActive = hasAnySoloActive(
+        current.layers.map((entry) => getLayerEffects(entry))
+      );
+      return (
+        current.layers.find(
+          (entry) =>
+            entry.duration > 0 && isLayerSelectable(getLayerEffects(entry), anySoloActive)
+        ) ?? null
+      );
+    };
+    const unsubSelect = tour.registerAction('selectDemoTrack', () => {
+      const layer = findDemoLayer();
+      if (!layer) {
+        return;
+      }
+      activeLayerIdRef.current = layer.id;
+      setActiveLayerId(layer.id);
+    });
+    const unsubOpen = tour.registerAction('openTrackMenu', () => {
+      const layer = findDemoLayer();
+      if (!layer) {
+        return;
+      }
+      activeLayerIdRef.current = layer.id;
+      setActiveLayerId(layer.id);
+      setTrackMenuRename(null);
+      setTrackMenuFormatPicker(false);
+      setTrackMenuMergePicker(false);
+      setMemoMergePickerVisible(false);
+      setMemoLockPickerMode(null);
+      setMemoEffectsPickerMode(null);
+      setTrackMenuLayerId(layer.id);
+    });
+    const unsubClose = tour.registerAction('closeTrackMenu', () => {
+      dismissTrackMenu();
+    });
+    const unsubOpenMemoOptions = tour.registerAction('openMemoOptions', () => {
+      setMemoOptionsTourOpen(true);
+    });
+    const unsubCloseMemoOptions = tour.registerAction('closeMemoOptions', () => {
+      setMemoOptionsTourOpen(false);
+    });
+    const unsubShowDemoLoop = tour.registerAction('showDemoLoop', () => {
+      handleLoopChange(0.8, 2.8, true);
+    });
+    const unsubClearDemoLoop = tour.registerAction('clearDemoLoop', () => {
+      handleLoopChange(0, 0, false);
+    });
+    return () => {
+      unsubSelect();
+      unsubOpen();
+      unsubClose();
+      unsubOpenMemoOptions();
+      unsubCloseMemoOptions();
+      unsubShowDemoLoop();
+      unsubClearDemoLoop();
+    };
+  }, [dismissTrackMenu, handleLoopChange, tour]);
+
   const availableTools = useMemo((): EditorTool[] => {
     if (activeLayerEffects && isLayerLocked(activeLayerEffects)) {
       return [];
@@ -6438,41 +6544,43 @@ function MemoEditorInner({
       <View onLayout={handleContentLayout} style={styles.content}>
         <View style={styles.tracksArea}>
           {(isAndroid ? layoutReady && showEditorContent : showEditorContent) ? (
-            <LiveRecordingWaveform
-              key={waveformLayoutKey}
-              currentTime={waveformCurrentTime}
-              duration={waveformDuration}
-              getPlaybackTime={getPlaybackTime}
-              getRecordingTime={getRecordingTime}
-              isPlaying={engineState.isPlaying && !monitorMixPreparing}
-              isRecording={isRecording}
-              latencyLeadSec={liveLatencyLeadSec}
-              recordingLayoutActive={pendingRecordingLayout}
-              tracks={waveformTracks}
-              trimOverlay={trimOverlay}
-              moveOverlay={moveOverlay}
-              fadeOverlay={fadeOverlay}
-              loopOverlay={loopOverlay}
-              trackLoopOverlay={trackLoopOverlay}
-              metronome={metronomeSettings}
-              saveProcessing={isPersistingTake}
-              onLiveTimelineTime={handleLiveTimelineTime}
-              onSeek={handleWaveformSeek}
-              onPlaybackScrubStart={handlePlaybackScrubStart}
-              onPlaybackScrubEnd={handlePlaybackScrubEnd}
-              onTrackPress={handleTrackPress}
-              onTrackDeselect={handleTrackDeselect}
-              onTrackLongPress={
-                activeEditor === 'trim' || activeEditor === 'move'
-                  ? undefined
-                  : handleTrackLongPress
-              }
-              onEditGestureActive={handleEditGestureActive}
-              onZoomControlsChange={setZoomControls}
-              onMetronomeGridSubdivisionSync={handleMetronomeChange}
-              onMetronomeGridProcessingChange={setMetronomeGridProcessing}
-              verticalZoomEnabled={!trackAccordionEnabled}
-            />
+            <TourTarget id="editor-track" style={{ flex: 1 }}>
+              <LiveRecordingWaveform
+                key={waveformLayoutKey}
+                currentTime={waveformCurrentTime}
+                duration={waveformDuration}
+                getPlaybackTime={getPlaybackTime}
+                getRecordingTime={getRecordingTime}
+                isPlaying={engineState.isPlaying && !monitorMixPreparing}
+                isRecording={isRecording}
+                latencyLeadSec={liveLatencyLeadSec}
+                recordingLayoutActive={pendingRecordingLayout}
+                tracks={waveformTracks}
+                trimOverlay={trimOverlay}
+                moveOverlay={moveOverlay}
+                fadeOverlay={fadeOverlay}
+                loopOverlay={loopOverlay}
+                trackLoopOverlay={trackLoopOverlay}
+                metronome={metronomeSettings}
+                saveProcessing={isPersistingTake}
+                onLiveTimelineTime={handleLiveTimelineTime}
+                onSeek={handleWaveformSeek}
+                onPlaybackScrubStart={handlePlaybackScrubStart}
+                onPlaybackScrubEnd={handlePlaybackScrubEnd}
+                onTrackPress={handleTrackPress}
+                onTrackDeselect={handleTrackDeselect}
+                onTrackLongPress={
+                  activeEditor === 'trim' || activeEditor === 'move'
+                    ? undefined
+                    : handleTrackLongPress
+                }
+                onEditGestureActive={handleEditGestureActive}
+                onZoomControlsChange={setZoomControls}
+                onMetronomeGridSubdivisionSync={handleMetronomeChange}
+                onMetronomeGridProcessingChange={setMetronomeGridProcessing}
+                verticalZoomEnabled={!trackAccordionEnabled}
+              />
+            </TourTarget>
           ) : (
             <View style={styles.tracksLoading}>
               <ActivityIndicator color={colors.accent} />
@@ -6534,33 +6642,35 @@ function MemoEditorInner({
                 </View>
               </View>
 
-              <PlaybackControls
-                currentTime={currentTime}
-                duration={duration}
-                isPlaying={engineState.isPlaying}
-                isPlayStarting={engineState.isPlayStarting}
-                isRecording={isRecording}
-                isStoppingRecording={isStoppingRecording}
-                recordDisabled={
-                  !memo ||
-                  !hasRecording(memo) ||
-                  pendingRecordingLayout ||
-                  isStoppingRecording ||
-                  isPersistingTake
-                }
-                playDisabled={isPersistingTake}
-                showProgressBar={false}
-                showTimeLabels={false}
-                stopRecordingDisabled={!isRecording}
-                onPlayPause={() => void handlePlayPause()}
-                onPlayPressIn={() => {
-                  void engine.warmPlaybackBuffers();
-                }}
-                onRecordPress={showRecordOptions}
-                onSkipBack={() => engine.skip(-15)}
-                onSkipForward={() => engine.skip(15)}
-                onStopRecording={handleStopRecording}
-              />
+              <TourTarget id="editor-record">
+                <PlaybackControls
+                  currentTime={currentTime}
+                  duration={duration}
+                  isPlaying={engineState.isPlaying}
+                  isPlayStarting={engineState.isPlayStarting}
+                  isRecording={isRecording}
+                  isStoppingRecording={isStoppingRecording}
+                  recordDisabled={
+                    !memo ||
+                    !hasRecording(memo) ||
+                    pendingRecordingLayout ||
+                    isStoppingRecording ||
+                    isPersistingTake
+                  }
+                  playDisabled={isPersistingTake}
+                  showProgressBar={false}
+                  showTimeLabels={false}
+                  stopRecordingDisabled={!isRecording}
+                  onPlayPause={() => void handlePlayPause()}
+                  onPlayPressIn={() => {
+                    void engine.warmPlaybackBuffers();
+                  }}
+                  onRecordPress={showRecordOptions}
+                  onSkipBack={() => engine.skip(-15)}
+                  onSkipForward={() => engine.skip(15)}
+                  onStopRecording={handleStopRecording}
+                />
+              </TourTarget>
             </View>
           </>
         ) : isAndroid ? (
@@ -6752,6 +6862,27 @@ function MemoEditorInner({
           memoLockPickerMode !== null ||
           memoEffectsPickerMode !== null
         }
+        tourTip={(() => {
+          if (!tour?.active || tour.stepId !== 'editor-longpress') {
+            return null;
+          }
+          const stepIndex = TOUR_STEPS.findIndex(
+            (entry) => entry.id === 'editor-longpress'
+          );
+          const step = TOUR_STEPS[stepIndex];
+          if (!step) {
+            return null;
+          }
+          return (
+            <TourSheetTip
+              stepLabel={`${stepIndex + 1} of ${TOUR_STEPS.length}`}
+              title={step.title}
+              body={step.body}
+              onNext={tour.nextStep}
+              onSkip={tour.skipTour}
+            />
+          );
+        })()}
         onDismiss={dismissTrackMenu}
         onMultiSelectConfirm={
           memoEffectsPickerMode
@@ -6817,6 +6948,7 @@ function MemoEditorInner({
           <GlassView glassEffectStyle="regular" style={styles.sideColumnGlassFill} />
         </View>
       ) : null}
+      <TourSpotlightHost presentation="absolute" />
     </SafeAreaView>
   );
 }

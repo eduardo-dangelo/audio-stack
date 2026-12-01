@@ -79,6 +79,7 @@ import {
   type LoopOverlayConfig,
   type LoopPreviewState,
 } from '@/src/components/LoopRegionBar';
+import { TourTarget } from '@/src/tour';
 import {
   ANDROID_RECORDING_PAINT_BUFFER_VIEWPORTS,
   ANDROID_RECORDING_PAINT_VALIDITY_MARGIN_VIEWPORTS,
@@ -4624,17 +4625,25 @@ function WaveformViewComponent({
             recordingFollowTranslateStyle,
           ]}>
           {loopBarConfig && loopScrollHelpers ? (
-            <LoopRegionBar
-              bandWidth={bandWidth}
-              config={loopBarConfig}
-              disabled={isRecording}
-              editDisabled={isPlaying}
-              gridLines={metronomeGridLines}
-              nativeGestureRef={loopBarGestureRef}
-              pixelsPerSecond={layoutPixelsPerSecond}
-              scrollHelpers={loopScrollHelpers}
-              sidePadding={sidePadding}
-            />
+            <TourTarget
+              id="editor-loop"
+              style={{
+                height: loopRowExpanded
+                  ? LOOP_ROW_HEIGHT_EXPANDED
+                  : LOOP_ROW_HEIGHT,
+              }}>
+              <LoopRegionBar
+                bandWidth={bandWidth}
+                config={loopBarConfig}
+                disabled={isRecording}
+                editDisabled={isPlaying}
+                gridLines={metronomeGridLines}
+                nativeGestureRef={loopBarGestureRef}
+                pixelsPerSecond={layoutPixelsPerSecond}
+                scrollHelpers={loopScrollHelpers}
+                sidePadding={sidePadding}
+              />
+            </TourTarget>
           ) : null}
           <Animated.View style={animatedTracksViewportStyle}>
             <GHScrollView

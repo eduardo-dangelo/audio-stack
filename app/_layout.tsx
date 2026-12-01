@@ -25,6 +25,7 @@ import {
   applyStoredThemePreference,
   ThemeAppearanceSync,
 } from '@/src/theme/applyThemePreference';
+import { TourProvider } from '@/src/tour';
 import { useVoiceMemosColors } from '@/src/theme/useVoiceMemosColors';
 import '@/src/widgets/RecordingLiveActivity';
 
@@ -211,13 +212,15 @@ export default function RootLayout() {
         <AppFrame onCanvasColor={setCanvasColor}>
           <AudioEngineProvider>
             <BillingProvider>
-              <ThemeAppearanceSync />
-              {/* Host before navigator so its layout effect registers before route effects. */}
-              <AndroidActionSheetHost />
-              <ImportSuccessHost />
-              <LowBatteryWarningHost />
-              <UpgradeCelebrationHost />
-              <RootNavigator />
+              <TourProvider>
+                <ThemeAppearanceSync />
+                {/* Host before navigator so its layout effect registers before route effects. */}
+                <AndroidActionSheetHost />
+                <ImportSuccessHost />
+                <LowBatteryWarningHost />
+                <UpgradeCelebrationHost />
+                <RootNavigator />
+              </TourProvider>
             </BillingProvider>
           </AudioEngineProvider>
         </AppFrame>

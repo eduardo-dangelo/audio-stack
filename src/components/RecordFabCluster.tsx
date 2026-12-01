@@ -11,6 +11,7 @@ import { MetronomeButton } from '@/src/components/MetronomeButton';
 import { MetronomeSettingsSheet } from '@/src/components/MetronomeSettingsSheet';
 import { PrecountButton } from '@/src/components/PrecountButton';
 import { RecordButton } from '@/src/components/RecordButton';
+import { TOUR_STEPS, TourSheetTip, TourTarget, useTourOptional } from '@/src/tour';
 import {
   getRecordingDefaultsSync,
   setRecordingDefaults,
@@ -83,6 +84,23 @@ export function RecordFabCluster({
   const isRecording = useAudioEngineSelector((state) => state.isRecording);
   const precountRef = useRef(precount);
   precountRef.current = precount;
+  const tour = useTourOptional();
+
+  useEffect(() => {
+    if (!tour) {
+      return;
+    }
+    const unsubOpen = tour.registerAction('openMetronomeSettings', () => {
+      setMetronomeSettingsVisible(true);
+    });
+    const unsubClose = tour.registerAction('closeMetronomeSettings', () => {
+      setMetronomeSettingsVisible(false);
+    });
+    return () => {
+      unsubOpen();
+      unsubClose();
+    };
+  }, [tour]);
 
   useEffect(
     () =>
@@ -169,7 +187,7 @@ export function RecordFabCluster({
         pointerEvents="box-none"
         style={[styles.root, { bottom: bottomOffset }, horizontalInset]}>
         <View style={styles.row}>
-          <View style={styles.side}>
+          <TourTarget id="fab-metronome" style={styles.side}>
             <MetronomeButton
               disabled={disabled}
               headphonesConnected={headphonesConnected === true}
@@ -177,15 +195,17 @@ export function RecordFabCluster({
               onCycle={handleMetronomeCycle}
               onOpenSettings={() => setMetronomeSettingsVisible(true)}
             />
-          </View>
-          <RecordButton disabled={disabled} onPress={handleRecord} />
-          <View style={styles.side}>
+          </TourTarget>
+          <TourTarget id="fab-record">
+            <RecordButton disabled={disabled} onPress={handleRecord} />
+          </TourTarget>
+          <TourTarget id="fab-precount" style={styles.side}>
             <PrecountButton
               disabled={disabled}
               mode={precount}
               onCycle={handlePrecountCycle}
             />
-          </View>
+          </TourTarget>
         </View>
       </View>
 
@@ -194,6 +214,25 @@ export function RecordFabCluster({
         visible={metronomeSettingsVisible}
         onChange={handleMetronomeChange}
         onClose={() => setMetronomeSettingsVisible(false)}
+        tourTip={(() => {
+          if (!tour?.active || tour.stepId !== 'fab-metronome-settings') {
+            return null;
+          }
+          const stepIndex = TOUR_STEPS.findIndex((entry) => entry.id === 'fab-metronome-settings');
+          const step = TOUR_STEPS[stepIndex];
+          if (!step) {
+            return null;
+          }
+          return (
+            <TourSheetTip
+              stepLabel={`${stepIndex + 1} of ${TOUR_STEPS.length}`}
+              title={step.title}
+              body={step.body}
+              onNext={tour.nextStep}
+              onSkip={tour.skipTour}
+            />
+          );
+        })()}
       />
     </>
   );

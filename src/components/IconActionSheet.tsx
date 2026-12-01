@@ -9,6 +9,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import {
@@ -54,6 +55,9 @@ const FORMAT_ACTION_DEFS: {
   { id: 'wav', title: 'wav', systemImage: 'waveform' },
 ];
 
+/** Extra backdrop bottom padding when tip is shown (~half becomes gap above the tip). */
+const TOUR_TIP_GAP = 12;
+
 function formatActionsForTier(): IconActionSheetItem[] {
   const tier = getEffectiveTierSync();
   return FORMAT_ACTION_DEFS.map((action) => ({
@@ -77,6 +81,8 @@ type Props = {
   onRenameSave?: (value: string) => void;
   onMultiSelectConfirm?: (selectedIds: string[]) => void;
   onDismiss: () => void;
+  /** Optional tip rendered under the card (e.g. product tour). */
+  tourTip?: ReactNode;
 };
 
 type Selection = NonNullable<TextInputProps['selection']>;
@@ -94,9 +100,11 @@ export function IconActionSheet({
   onRenameSave,
   onMultiSelectConfirm,
   onDismiss,
+  tourTip,
 }: Props) {
   const colors = useVoiceMemosColors();
   const colorScheme = useColorScheme();
+  const insets = useSafeAreaInsets();
   const styles = useStyles(colors, colorScheme);
   const inputRef = useRef<TextInput>(null);
   const valueRef = useRef(rename?.initialValue ?? '');
@@ -293,6 +301,26 @@ export function IconActionSheet({
     );
   }
 
+  const tipBottom = Math.max(insets.bottom, 16) + 8;
+
+  const card = (
+    <Pressable
+      style={styles.cardPressable}
+      onPress={(event) => event.stopPropagation()}>
+      {useGlass ? (
+        <GlassView
+          colorScheme={colorScheme === 'dark' ? 'dark' : 'light'}
+          glassEffectStyle="regular"
+          isInteractive
+          style={styles.cardGlass}>
+          {body}
+        </GlassView>
+      ) : (
+        <View style={styles.cardFallback}>{body}</View>
+      )}
+    </Pressable>
+  );
+
   return (
     <Modal
       animationType={useGlass ? 'none' : 'fade'}
@@ -301,23 +329,28 @@ export function IconActionSheet({
       onRequestClose={onDismiss}>
       <Pressable
         accessibilityRole="button"
-        style={[styles.backdrop, useGlass && styles.backdropGlass]}
+        style={[
+          styles.backdrop,
+          useGlass && styles.backdropGlass,
+          tourTip ? { paddingBottom: 24 + TOUR_TIP_GAP * 2 } : null,
+        ]}
         onPress={onDismiss}>
-        <Pressable
-          style={styles.cardPressable}
-          onPress={(event) => event.stopPropagation()}>
-          {useGlass ? (
-            <GlassView
-              colorScheme={colorScheme === 'dark' ? 'dark' : 'light'}
-              glassEffectStyle="regular"
-              isInteractive
-              style={styles.cardGlass}>
-              {body}
-            </GlassView>
-          ) : (
-            <View style={styles.cardFallback}>{body}</View>
-          )}
-        </Pressable>
+        {tourTip ? (
+          <View
+            pointerEvents="box-none"
+            style={[styles.tourHighlight, { borderColor: colors.accent }]}>
+            {card}
+          </View>
+        ) : (
+          card
+        )}
+        {tourTip ? (
+          <View
+            pointerEvents="box-none"
+            style={[styles.tourTipAbsolute, { bottom: tipBottom }]}>
+            {tourTip}
+          </View>
+        ) : null}
       </Pressable>
     </Modal>
   );
@@ -347,6 +380,21 @@ function useStyles(
         cardPressable: {
           width: '100%',
           maxWidth: 320,
+        },
+        tourHighlight: {
+          width: '100%',
+          maxWidth: 336,
+          borderRadius: 28,
+          borderWidth: 2,
+          padding: 8,
+        },
+        tourTipAbsolute: {
+          position: 'absolute',
+          left: 24,
+          right: 24,
+          maxWidth: 340,
+          alignSelf: 'center',
+          width: '100%',
         },
         cardGlass: {
           borderRadius: 20,

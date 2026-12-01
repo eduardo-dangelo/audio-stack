@@ -52,6 +52,7 @@ import {
   setThemePreference,
   type ThemePreference,
 } from '@/src/settings/appSettings';
+import { useTourOptional } from '@/src/tour';
 import { createFolder, deleteFolder, reorderFolders } from '@/src/storage/folderStore';
 import {
   getThemePreferenceLive,
@@ -187,6 +188,7 @@ export default function FoldersHomeScreen() {
     setDevTierOverride,
     devTierOverride,
   } = useBilling();
+  const tour = useTourOptional();
 
   const previousTierRef = useRef<TierId | null>(null);
   const shouldAnimateTierMark = useMemo(() => {
@@ -850,6 +852,26 @@ export default function FoldersHomeScreen() {
                   </View>
                 </View>
               ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setShowSettings(false);
+                  tour?.startTour();
+                }}
+                style={({ pressed }) => [
+                  styles.settingsRow,
+                  styles.settingsRowBorder,
+                  pressed ? styles.settingsRowPressed : null,
+                ]}>
+                <AppSymbol name="hand.tap" size={20} tintColor={colors.accent} />
+                <View style={styles.settingsCopy}>
+                  <Text style={styles.settingsTitle}>Take a tour</Text>
+                  <Text style={styles.settingsSubtitle}>
+                    Walk through recording and the editor
+                  </Text>
+                </View>
+                <AppSymbol name="chevron.right" size={14} tintColor={colors.secondaryText} />
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
