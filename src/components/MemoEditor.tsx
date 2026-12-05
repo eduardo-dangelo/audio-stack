@@ -53,6 +53,7 @@ import {
   needsMonitorMix,
   subscribeHeadphoneDisconnect,
 } from '@/src/audio/headphoneDetection';
+import { ensureRecordingPermission } from '@/src/audio/ensureRecordingPermission';
 import type { LayerEffects, LayerEffectsChange } from '@/src/audio/layerEffects';
 import {
   hasAnySoloActive,
@@ -4001,6 +4002,16 @@ function MemoEditorInner({
         onAutoRecordConsumed?.();
         return;
       }
+
+      const micGranted = await ensureRecordingPermission(() => engine.requestPermission());
+      if (!micGranted) {
+        onAutoRecordConsumed?.();
+        clearArmedRecordingUi();
+        onDismiss();
+        void deleteMemo(refreshed.id);
+        return;
+      }
+
       beginRecordingInFlight.current = true;
       setIsArmingRecording(true);
       clearRecordingStartError();
@@ -5282,6 +5293,11 @@ function MemoEditorInner({
         Alert.alert('Select a track', 'Choose a recorded track to replace.');
         return;
       }
+    }
+
+    const micGranted = await ensureRecordingPermission(() => engine.requestPermission());
+    if (!micGranted) {
+      return;
     }
 
     // Freeze punch-in before headphones/accordion awaits (playback may still be running).

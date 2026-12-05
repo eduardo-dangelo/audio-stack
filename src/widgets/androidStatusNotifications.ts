@@ -28,7 +28,8 @@ export function beginAndroidStatusNotificationGeneration(): number {
   return notificationGeneration;
 }
 
-async function ensurePostNotificationsPermission(): Promise<void> {
+/** Prefetch Android 13+ POST_NOTIFICATIONS (once). Safe to call from app start. */
+export async function ensurePostNotificationsPermission(): Promise<void> {
   if (Platform.OS !== 'android') {
     return;
   }

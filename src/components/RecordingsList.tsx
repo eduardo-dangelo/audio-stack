@@ -18,6 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { promptImportFile } from '@/src/actions/importAudio';
 import { shareMemos } from '@/src/actions/shareMemo';
 import { useAudioEngineSelector } from '@/src/audio/AudioEngineContext';
+import { ensureRecordingPermission } from '@/src/audio/ensureRecordingPermission';
 import { isBillingLimitError, requestUpgrade } from '@/src/billing';
 import { memoAudioEngine } from '@/src/audio/MemoAudioEngine';
 import { AppSymbol } from '@/src/components/AppSymbol';
@@ -277,6 +278,13 @@ export function RecordingsList({
     startingRecordRef.current = true;
     setIsStartingRecord(true);
     try {
+      const granted = await ensureRecordingPermission(() =>
+        memoAudioEngine.requestPermission()
+      );
+      if (!granted) {
+        clearStartingRecord();
+        return;
+      }
       await setRecordingDefaults({
         precount: settings.precount,
         metronomeEnabled: settings.metronome.enabled,

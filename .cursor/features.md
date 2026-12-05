@@ -6,6 +6,13 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 
 <!-- Entries below -->
 
+### Mic permission before record
+- Status: evolving
+- What: Mic access is requested and must be granted before creating a memo or arming recording UI so the system prompt never overlays an in-progress take.
+- Paths: `src/audio/ensureRecordingPermission.ts`, `src/components/RecordingsList.tsx`, `src/components/MemoEditor.tsx`
+- Invariants: FAB `handleStartRecording` awaits grant before `createMemo`/navigate; autoRecord and stack/replace await grant before `setRecordingArmed`/`beginSession`; deny shows Settings alert and aborts (autoRecord deletes empty memo); `prepareRecordingStart` permission check remains as safety net.
+- Updated: 2026-12-04
+
 ### Product tour
 - Status: evolving
 - What: First-run Welcome modal and replayable spotlight tour (cutout + tooltip) over FAB then a temporary demo memo editor; editor playback tip covers the full controls row.
@@ -94,8 +101,8 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 - Status: evolving
 - What: Android maps the shared Live Activity controller to ongoing FGS shade notifications (recording + MediaStyle playback) via react-native-audio-api.
 - Paths: `src/widgets/RecordingLiveActivity.android.tsx`, `src/widgets/androidStatusNotifications.ts`, `src/widgets/recordingLiveActivityController.ts`, `src/recording/resumeActiveRecording.ts`
-- Invariants: Recording and playback both use MediaStyle PlaybackNotificationManager (RecordingNotificationManager custom RemoteViews is unreliable; hide still best-effort); recording chrome is status-only (all transport controls disabled); end/start is generation-guarded and recording start awaits prior end; playback notification actions drive MemoAudioEngine only in playback mode; POST_NOTIFICATIONS before first show on API 33+; tap → launcher + AppState resume to active recording/playing memo; iOS ActivityKit unchanged; home-screen widgets out of scope on SDK 56.
-- Updated: 2026-11-22
+- Invariants: Recording and playback both use MediaStyle PlaybackNotificationManager (RecordingNotificationManager custom RemoteViews is unreliable; hide still best-effort); recording chrome is status-only (all transport controls disabled); end/start is generation-guarded and recording start awaits prior end; playback notification actions drive MemoAudioEngine only in playback mode; POST_NOTIFICATIONS prefetched at Android app start after mic prewarm (show path falls back if needed); tap → launcher + AppState resume to active recording/playing memo; iOS ActivityKit unchanged; home-screen widgets out of scope on SDK 56.
+- Updated: 2026-12-04
 
 ### Faster large-memo play (Phase 1 keep-warm)
 - Status: evolving
@@ -234,8 +241,8 @@ Keep entries thin: one-sentence What, 2–5 Paths, 2–4 Invariants. Newest firs
 - Status: evolving
 - What: Normalize Android `availableOutputs` type strings (and iOS categories) so wired/BT unlock metronome clicks and skip the stack headphones warning.
 - Paths: `src/audio/headphoneDetection.ts`, `src/audio/audioInputRouting.ts`, `src/components/MemoEditor.tsx`
-- Invariants: Android uses `availableOutputs` + type→category map (`currentOutputs` empty); `some(headphone)` not speaker-only; AppState + 2s Android poll for UI route state; `subscribeHeadphoneDisconnect` does **not** cancel on Android AppState resume (false unplug after lock/unlock); iOS cancel remains `OldDeviceUnavailable` (+ AppState); route snapshot prefers BuiltInMic when `currentInputs` empty and HFP only from primary categories; `ALLOW_METRONOME_WITHOUT_HEADPHONES` stays false.
-- Updated: 2026-11-22
+- Invariants: Android uses `availableOutputs` + type→category map (`currentOutputs` empty); `some(headphone)` not speaker-only; AppState + 2s Android poll for UI route state; `subscribeHeadphoneDisconnect` does **not** cancel on Android AppState resume (false unplug after lock/unlock); iOS cancel remains `OldDeviceUnavailable` (+ AppState); route snapshot prefers BuiltInMic when `currentInputs` empty; primary output prefers wired then A2DP/LE over an enumerated SCO/HFP device (HFP only when it is the only route); headphones-on capture stays on the phone mic at 44.1 kHz, never the headset voice mic; `ALLOW_METRONOME_WITHOUT_HEADPHONES` stays false.
+- Updated: 2026-12-01
 
 ### Android Material buttons
 - Status: evolving

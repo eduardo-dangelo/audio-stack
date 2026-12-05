@@ -93,8 +93,31 @@ export async function getNormalizedOutputCategories(): Promise<string[]> {
   return categoriesFromDevices(devices.availableOutputs as DeviceLike[] | undefined);
 }
 
+/**
+ * Media-route preference. Android lists Bluetooth SCO (HFP) beside A2DP;
+ * list order must not make the voice link the primary output.
+ * HFP is last so it wins only when no wired or music route is present.
+ */
+const OUTPUT_CATEGORY_PREFERENCE = [
+  'Headphones',
+  'HeadsetMic',
+  'USBAudio',
+  'LineOut',
+  'BluetoothA2DP',
+  'BluetoothLE',
+  'AirPlay',
+  'HDMI',
+  'CarAudio',
+  'BluetoothHFP',
+] as const;
+
 /** Prefer a headphone/sealed path when several outputs are listed (common on Android). */
 export function pickPrimaryOutputCategory(categories: string[]): string | null {
+  for (const preferred of OUTPUT_CATEGORY_PREFERENCE) {
+    if (categories.includes(preferred)) {
+      return preferred;
+    }
+  }
   const headphone = categories.find(isHeadphoneCategory);
   if (headphone) {
     return headphone;

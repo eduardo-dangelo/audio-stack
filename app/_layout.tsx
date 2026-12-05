@@ -28,6 +28,7 @@ import {
 import { TourProvider } from '@/src/tour';
 import { useVoiceMemosColors } from '@/src/theme/useVoiceMemosColors';
 import '@/src/widgets/RecordingLiveActivity';
+import { ensurePostNotificationsPermission } from '@/src/widgets/androidStatusNotifications';
 
 applyStoredThemePreference();
 
@@ -194,6 +195,10 @@ export default function RootLayout() {
     void (async () => {
       await memoAudioEngine.requestPermission();
       await memoAudioEngine.prewarmRecordingSession();
+      // After mic so dialogs do not stack; keeps Record from prompting for shade status.
+      if (Platform.OS === 'android') {
+        await ensurePostNotificationsPermission();
+      }
     })();
     void purgeExpiredTrash();
     void (async () => {
