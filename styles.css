@@ -547,40 +547,59 @@ html[data-theme='dark'] .button.primary {
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.4);
 }
 
-.button.primary.is-disabled {
+.button.primary.is-disabled,
+.button.secondary.is-disabled {
   cursor: default;
   opacity: 0.72;
-  box-shadow: 0 10px 22px rgba(27, 42, 74, 0.16);
+  box-shadow: none;
+  pointer-events: none;
 }
 
 .button.primary.is-disabled:hover,
-.button.primary.is-disabled:focus-visible {
+.button.primary.is-disabled:focus-visible,
+.button.secondary.is-disabled:hover,
+.button.secondary.is-disabled:focus-visible {
   transform: none;
-  box-shadow: 0 10px 22px rgba(27, 42, 74, 0.16);
+  box-shadow: none;
 }
 
-.button.primary .cta-apple-icon {
+.button.primary .cta-apple-icon,
+.button.secondary .cta-play-icon {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   line-height: 0;
 }
 
-.button.primary .cta-apple-icon svg {
+.button.primary .cta-apple-icon svg,
+.button.secondary .cta-play-icon svg {
   width: 19px;
   height: 19px;
   display: block;
 }
 
-.button.primary .cta-apple-label {
+.button.primary .cta-apple-label,
+.button.secondary .cta-play-label {
   line-height: 1;
   display: block;
+}
+
+.button.secondary {
+  background: var(--bg-ghost);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+  line-height: 1;
 }
 
 .button.ghost {
   background: var(--bg-ghost);
   color: var(--text-main);
   border: 1px solid var(--border-strong);
+}
+
+a.button {
+  text-decoration: none;
 }
 
 .button:hover,
